@@ -1,7 +1,44 @@
-import React from 'react';
-import Link from 'next/link';
+'use client';
+
+import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
 
 export default function LoginPage() {
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const router = useRouter();
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoading(true);
+    setError('');
+
+    try {
+      const response = await fetch('/api/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ username, password }),
+      });
+
+      const data = await response.json();
+
+      if (response.ok && data.success) {
+        // In a real app, you'd store the token in a cookie or localStorage
+        router.push('/dashboard');
+      } else {
+        setError(data.message || '登录失败，请检查账号密码');
+      }
+    } catch (err) {
+      setError('网络错误，请稍后再试');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#050B18] relative overflow-hidden font-sans">
       {/* Background Decorative Elements */}
@@ -28,7 +65,7 @@ export default function LoginPage() {
             <p className="text-sm text-gray-500 font-medium mt-1">请输入您的凭据以访问控制台</p>
           </div>
 
-          <form className="space-y-6">
+          <form className="space-y-6" onSubmit={handleLogin}>
             <div>
               <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 ml-1">
                 账号名称 / Username
@@ -36,8 +73,11 @@ export default function LoginPage() {
               <div className="relative group">
                 <input 
                   type="text" 
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
                   placeholder="admin@dispatch.com" 
                   className="w-full bg-slate-50 border-2 border-slate-100 rounded-2xl py-4 pl-12 pr-4 text-sm font-bold text-gray-900 focus:outline-none focus:border-blue-500 focus:bg-white transition-all"
+                  required
                 />
                 <svg className="w-5 h-5 text-gray-400 absolute left-4 top-4 group-focus-within:text-blue-500 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
@@ -52,14 +92,21 @@ export default function LoginPage() {
               <div className="relative group">
                 <input 
                   type="password" 
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••••••" 
                   className="w-full bg-slate-50 border-2 border-slate-100 rounded-2xl py-4 pl-12 pr-4 text-sm font-bold text-gray-900 focus:outline-none focus:border-blue-500 focus:bg-white transition-all"
+                  required
                 />
                 <svg className="w-5 h-5 text-gray-400 absolute left-4 top-4 group-focus-within:text-blue-500 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                 </svg>
               </div>
             </div>
+
+            {error && (
+              <p className="text-red-500 text-xs font-bold text-center mt-2">{error}</p>
+            )}
 
             <div className="flex items-center justify-between py-2">
               <label className="flex items-center gap-2 cursor-pointer group">
@@ -69,14 +116,13 @@ export default function LoginPage() {
               <a href="#" className="text-xs font-bold text-blue-600 hover:text-blue-700 transition-colors">忘记密码?</a>
             </div>
 
-            <Link href="/dashboard" className="block">
-              <button 
-                type="button"
-                className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-black py-4 rounded-2xl shadow-lg shadow-blue-500/30 transition-all hover:scale-[1.02] active:scale-[0.98] uppercase tracking-widest text-xs"
-              >
-                授权登录 / Authorize Login
-              </button>
-            </Link>
+            <button 
+              type="submit"
+              disabled={isLoading}
+              className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-black py-4 rounded-2xl shadow-lg shadow-blue-500/30 transition-all hover:scale-[1.02] active:scale-[0.98] uppercase tracking-widest text-xs disabled:opacity-70 disabled:cursor-not-allowed"
+            >
+              {isLoading ? '验证中...' : '授权登录 / Authorize Login'}
+            </button>
           </form>
 
           <div className="mt-10 pt-8 border-t border-slate-100 flex flex-col items-center gap-4">
